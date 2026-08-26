@@ -1,0 +1,4 @@
+# Local config and secrets stay on the machine (notify-me's .env holds phone numbers).
+.env
+*.bak
+.DS_Store
