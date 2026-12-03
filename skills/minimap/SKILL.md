@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 # /minimap
 
+> **Where minimap files live:** `.agents/minimap/`. In a project, `.agents/` is the real folder, and `.claude/` and `.codex/` are always symlinks to it (`ln -s .agents .claude`, `ln -s .agents .codex`). If either is missing, create the link. If either is a real folder, tell the user and offer to move its contents into `.agents/` and replace it with the link; never do that silently.
+
 A lightweight cousin of `/map`. Produces a single-file plan after exploration
 and one round of critique, then hands off to `/dispatch-loop` for execution.
 Use when /map's per-phase docs, GitHub setup, FOSS comparison, and multi-round
@@ -26,7 +28,7 @@ If `$ARGUMENTS` is empty, "help", or "?", show this and stop:
 /minimap [feature description]
 
 Plan a mid-size feature in a single file with one round of critique.
-Produces .claude/minimap/{slug}.md, ready for /dispatch-loop execution.
+Produces .agents/minimap/{slug}.md, ready for /dispatch-loop execution.
 
 Examples:
   /minimap add donut center-text and hover annotations
@@ -50,7 +52,7 @@ $ARGUMENTS
 ### Step 0 — Slug and path
 
 Derive a kebab-case slug (2-4 words) from the feature description. The plan
-lives at `.claude/minimap/{slug}.md`. Create `.claude/minimap/` if it
+lives at `.agents/minimap/{slug}.md`. Create `.agents/minimap/` if it
 doesn't exist.
 
 If a file already exists at that path, ask whether to overwrite, pick a new
@@ -79,7 +81,15 @@ don't grow it into /map-shaped breadth.
 
 ### Step 3 — Draft the plan
 
-Write `.claude/minimap/{slug}.md` using the template below.
+Write `.agents/minimap/{slug}.md` using the template below.
+
+The `/goal` line is the run's stop condition, for the user to paste
+(only a person can set a goal: no skill, tool or hook can). Its evaluator
+is a small model that sees only the conversation and cannot read files, so
+write the condition as checks the orchestrator will run and print, e.g.:
+"Every `- [ ] Phase N` box in `<plan path>` is ticked (the orchestrator has
+shown `grep -c '^- \[ \]' <plan path>` printing 0), each phase's commit is
+in `git log`, and `git status --short` printed nothing."
 
 **Each phase is one commit.** If a phase wants multiple commits, split it.
 Phase headings MUST use `### Phase N — {name}` so /dispatch-loop's parser
@@ -105,6 +115,9 @@ picks them up. Don't change the heading shape.
 
 One paragraph — what we're building, in plain language.
 
+**/goal**: {the stop condition for the run, as checks the orchestrator
+prints; see Step 3}
+
 ## Current state
 
 What exists today, grounded in real file paths from exploration.
@@ -116,8 +129,7 @@ files touched.
 
 ## Constraints
 
-Non-negotiable rules from your global instructions file (CLAUDE.md or
-AGENTS.md), style guides, the `guides/` folder beside your skills folder,
+Non-negotiable rules from AGENTS.md or CLAUDE.md, style guides, `~/.claude/guides/*`,
 decisions, and feedback memories that bear on this design. Cite the
 source for each.
 
@@ -156,7 +168,7 @@ response}.
 Spawn a `Plan` agent with rigorous-and-constructive framing (NOT adversarial
 — that produces noise):
 
-> "Ultrathink. Evaluate this plan at `.claude/minimap/{slug}.md` rigorously
+> "Ultrathink. Evaluate this plan at `.agents/minimap/{slug}.md` rigorously
 > and constructively. Look for ordering dependencies that don't hold, edge
 > cases the plan hasn't accounted for, design choices that conflict with
 > the project's style guide / feedback memories, and assumptions that
@@ -181,7 +193,7 @@ Show the user:
 - Files touched per phase
 - What critique caught and how it changed the plan
 
-Ask: "Plan ready at `.claude/minimap/{slug}.md`. Anything to adjust before
+Ask: "Plan ready at `.agents/minimap/{slug}.md`. Anything to adjust before
 we hand off to dispatch?"
 
 Wait for confirmation. Incorporate any corrections.
@@ -191,9 +203,14 @@ Wait for confirmation. Incorporate any corrections.
 Once approved, ask:
 
 > "Drive execution now? Options:
-> 1. Yes — run `/dispatch-loop .claude/minimap/{slug}.md` here
+> 1. Yes — run `/dispatch-loop .agents/minimap/{slug}.md` here
 > 2. Yes, in a fresh chat (this chat preserves planning context)
 > 3. Hold — I'll come back to it"
+
+Whichever they pick, give them the plan's goal line to paste first, ready
+to copy: `/goal {the **/goal** condition}`. It is optional, but with it the
+session keeps going between phases and can't stop early. In Codex there is
+no `/goal`; skip it.
 
 If (1): invoke /dispatch-loop with the plan path. /dispatch-loop parses
 `### Phase N — …` headings as commit groups.

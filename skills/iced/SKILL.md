@@ -9,9 +9,7 @@ Conventions for writing iced GUI code that composes. Four parts: **workspace**,
 **TEA composition**, **iced API**, **Rust style**. Apply together — each
 reinforces the others.
 
-The canonical reference for raw Rust style is `guides/RUST_STYLE.md`. The
-`guides/` folder sits beside the `skills/` folder this skill was installed
-into (`~/.claude/guides`, `~/.codex/guides`, or your own agent's home).
+The canonical reference for raw Rust style is `~/.claude/guides/RUST_STYLE.md`.
 This skill is the iced-specific addendum + idioms.
 
 ---
@@ -533,7 +531,7 @@ fields on its behalf, push `&mut` handles down so the child mutates
 directly. Instructions shrink to policy-only (navigation, server sync,
 pool provisioning). Single-use `route_*` helpers vanish.
 
-Full guide: `guides/PUSH_STATE_DOWN.md` — covers policy vs
+Full guide: `~/.claude/guides/PUSH_STATE_DOWN.md` — covers policy vs
 plumbing classification, blanket-sweep smell, minimal `&mut self`
 surface, and the checklist.
 
@@ -731,7 +729,7 @@ a form, a toast over the content, a floating toolbar over a scrollable.
 
 ## 4. Rust style for iced
 
-Apply `guides/RUST_STYLE.md` throughout. Key rules that hit
+Apply `~/.claude/guides/RUST_STYLE.md` throughout. Key rules that hit
 iced code especially hard:
 
 ### Don't extract single-use helpers — minimize API surface
@@ -1166,6 +1164,6 @@ When refactoring an iced codebase that doesn't compose:
 6. Look for `Box::leak` or `'static` chasing — almost certainly wrong; fix
    by threading `&self`/`&AppState` through the call.
 
-This skill pairs naturally with `guides/RUST_STYLE.md`. When in
+This skill pairs naturally with `~/.claude/guides/RUST_STYLE.md`. When in
 doubt about a Rust-level question (error handling, dependencies, naming),
 defer to that guide. Iced-specific questions live here.

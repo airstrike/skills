@@ -7,6 +7,8 @@ argument-hint: "[focus area]"
 
 # Resume Session
 
+> **Where map files live:** `.agents/map/`. In a project, `.agents/` is the real folder, and `.claude/` and `.codex/` are always symlinks to it (`ln -s .agents .claude`, `ln -s .agents .codex`). If either is missing, create the link. If either is a real folder, tell the user and offer to move its contents into `.agents/` and replace it with the link; never do that silently.
+
 You are resuming work on a project. Follow these steps exactly.
 
 ## Adaptability
@@ -38,21 +40,22 @@ Part of the /map → /goon → /handoff workflow:
   /goon      Resume a session (you are here)
   /handoff   Wrap up a session and generate the next handoff
 
-Requires .claude/map/*/goon.yaml — run /map first to bootstrap.
+Requires .agents/map/*/goon.yaml — run /map first to bootstrap.
 ```
 
 ## 1. Load project config
 
-Glob for `.claude/map/*/goon.yaml` to find all map configurations.
+Glob for `.agents/map/*/goon.yaml` to find all map configurations.
 
-- **No results**: Tell the user: "No map found in `.claude/map/`. Run
+- **No results, but dated handoffs exist** (such as `.agents/HANDOFF-*.md`): resume from the newest one instead, and say so.
+- **No results**: Tell the user: "No map found in `.agents/map/`. Run
   `/map [feature]` to plan and bootstrap." Then stop.
 - **One result**: Load it. Set `{map_dir}` to the directory containing it.
 - **Multiple results**: If `$ARGUMENTS` matches a subfolder name (exact or
   substring), use that one. Otherwise, list the available maps and ask:
   > "Found multiple maps:
-  > - `.claude/map/hidden-classes/` — {description from goon.yaml}
-  > - `.claude/map/gc-refactor/` — {description from goon.yaml}
+  > - `.agents/map/hidden-classes/` — {description from goon.yaml}
+  > - `.agents/map/gc-refactor/` — {description from goon.yaml}
   > Which one are you working on?"
 
 Once loaded, all MAP files, handoff files, and phase docs live in `{map_dir}/`.
@@ -141,7 +144,7 @@ summary and suggest a plan of attack for it.
 
 ## 6. Read key files
 
-If `key_files` is defined in goon.yaml, read CLAUDE.md (always) and skim the
+If `key_files` is defined in goon.yaml, read AGENTS.md and CLAUDE.md, whichever exist (always) and skim the
 first 2-3 key files listed. Don't dump them to the user — just internalize them
 so you're ready to work.
 
@@ -189,3 +192,7 @@ decision-making by delegating implementation to agents:
   spawn agents in parallel.
 
 Don't burn context on implementation details you can delegate.
+
+## Claude Code and Codex
+
+This skill runs in both harnesses. `~/.agents/skills/workplan/references/harness.md` maps the mechanisms it names (background commands, agents, messages, resumes) onto each.

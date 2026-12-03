@@ -1,6 +1,7 @@
 ---
 name: dispatch-loop
-description: Run a multi-commit plan to completion using subagents, with cron-based heartbeat, self-grading confidence flow, stall recovery, and end-of-phase notify. Use when the user has a mid-to-large plan (multiple commits, named or implicit) they want executed sequentially while they're AFK or otherwise hands-off. The skill dispatches each commit to a subagent, reviews the result, escalates to a 2nd-opinion agent on low confidence, alerts the user on genuine breakdown, and notifies on completion. Do NOT use for one-off commits, exploratory work, or sessions where the user is watching every step.
+description: Run a multi-commit plan to completion using subagents, with cron-based heartbeat, self-grading confidence flow, stall recovery, and end-of-phase notify. Use when the user has a mid-to-large plan (multiple commits, named or implicit) they want executed sequentially while they're AFK or otherwise hands-off. The skill dispatches each commit to a subagent, reviews the result, escalates to a 2nd-opinion agent on low confidence, asks the user (AskUserQuestion, which reaches their phone through Remote Control) on genuine breakdown, and notifies on completion. Hands the user a /goal line so the run can't stop early. Do NOT use for one-off commits, exploratory work, or sessions where the user is watching every step.
+argument-hint: "[plan-doc-path | inline plan description]"
 ---
 
 # /dispatch-loop
@@ -48,12 +49,12 @@ User typed `/dispatch-loop <args>`. Treat the args as one of:
 
    Shorthand resolution: if the literal arg doesn't resolve to an existing
    file, try `.agents/minimap/{arg}.md` then `.agents/map/{arg}/MAP_PLAN.md`
-   before giving up.
+   before giving up. Plans live in `.agents/`. In a project, `.agents/` is the real folder, and `.claude/` and `.codex/` are always symlinks to it (`ln -s .agents .claude`, `ln -s .agents .codex`). If either is missing, create the link. If either is a real folder, tell the user and offer to move its contents into `.agents/` and replace it with the link; never do that silently.
 2. **Inline description** of the plan (the user typed prose). Treat it as the
    plan; ask clarifying questions if needed.
 3. **Empty / "go"**. Look for the most recent plan file across
-   `.agents/map/*/MAP_PHASE_*.md` and `.agents/minimap/*.md` (most recent by
-   mtime). If none, ASK the user where the plan lives.
+   `.agents/map/*/MAP_PHASE_*.md` and `.agents/minimap/*.md` (most recent
+   by mtime). If none, ASK the user where the plan lives.
 
 If the parsed plan has no clear commit boundaries, **ASK** before proceeding —
 "What's the unit of work? Each numbered step? Each H3 heading? Tell me how
@@ -64,6 +65,25 @@ Do not silently invent boundaries.
 ## Step 1 — Bootstrap
 
 Before dispatching anything:
+
+0. **The goal.** A `/goal` keeps the session working toward its condition,
+   so the run cannot stop early between phases. Only the user can set one:
+   no skill, tool or hook can run `/goal` (or any built-in command). So:
+   - Take the plan's goal line (minimap and map plans carry a `**/goal**:`
+     line under `## Goal`), or write one from the plan's phases if it has
+     none.
+   - The goal's evaluator is a small model that sees only the conversation.
+     It cannot read files, so the condition must name checks you will run
+     and print, e.g.: "Every `- [ ] Phase N` box in `<plan>` is ticked (the
+     orchestrator has shown `grep -c '^- \[ \]' <plan>` printing 0), every
+     phase's commit appears in `git log --oneline <BASE_SHA>..HEAD`, and
+     `git status --short` printed nothing."
+   - Show the user the exact line to paste, `/goal <condition>`, and say
+     it's optional: the run works without it, but with it the session can't
+     end early. If a goal is already active (the user ran `/goal` first),
+     skip this. Don't wait for the paste: carry on with the bootstrap.
+   - Step 7 runs those same checks so the evaluator sees them pass, and the
+     goal clears itself.
 
 1. **Confirm a clean working tree** (`git status --short`). If dirty, see
    "Stall recovery" below — the dirty state may be ongoing user/agent work.
@@ -76,7 +96,13 @@ Before dispatching anything:
    preference (or proceed with TaskCreate by default if they're AFK).
 4. **Arm the heartbeat cron** (see "Heartbeat" below). One cron job per
    `/dispatch-loop` invocation; it auto-cancels at completion.
-5. **Dispatch the first commit's agent** in background (`run_in_background:
+5. **If the user is going AFK, check they can be reached.** Pushes and
+   questions reach their phone through Remote Control (`/remote-control`)
+   with the Claude app installed. In `/config`, "Push when Claude decides"
+   covers `PushNotification`, and "Push when actions required" covers
+   `AskUserQuestion`. Mention this once, in one line, if they haven't
+   already set it up. Never use SMS or phone calls.
+6. **Dispatch the first commit's agent** in background (`run_in_background:
    true`). End the turn — the agent's completion notification or the cron
    firing will resume you.
 
@@ -106,7 +132,7 @@ under-rates its own work; you're the orchestrator):
 
 - **≥8** → mark task `completed`, dispatch the next commit. End turn.
 - **6-7** → spawn a 2nd-opinion general-purpose agent (Step 5). End turn.
-- **≤5** → notify the user in chat (Step 6). End turn.
+- **≤5** → ask the user (Step 6). End turn.
 
 **Clean up before dispatching the next phase.** Even when a commit
 clears review (≥8 or 2nd-opinion verdict A), if you surfaced specific
@@ -133,10 +159,12 @@ heads-up debt list at end-of-phase should be reserved for things that
 genuinely require user judgment (model-shape changes, scope questions),
 not concrete fixes the orchestrator could have closed out.
 
-**If the plan is a minimap file** (`.agents/minimap/{slug}.md`), after a
-commit clears review at ≥8 confidence, also flip the corresponding
+**If the plan has a checklist** (minimap files in
+`.agents/minimap/{slug}.md`, or a map plan with one),
+after a commit clears review at ≥8 confidence, also flip the corresponding
 `- [ ] Phase N` → `- [x] Phase N` in that file. One Edit call alongside
-the per-commit task update.
+the per-commit task update. If the plan file is gitignored (`.agents/` often
+is), the box is the only record of progress, so never skip it.
 
 ## Step 4 — Stall recovery
 
@@ -169,7 +197,7 @@ Spawn a `general-purpose` Agent with:
 
 - Briefing: the original commit's scope, the 1st agent's diagnosis + fix
   shape, the specific concerns YOU have after reading the diff.
-- Reading list (full): the project's AGENTS.md (or CLAUDE.md), the
+- Reading list (full): the project's CLAUDE.md (or AGENTS.md), the
   relevant feedback memories, and for Rust projects only
   `~/.claude/guides/OPAQUE.md` and `~/.claude/guides/RUST_STYLE.md`.
 - Concrete asks: 1-3 specific questions about the diff. Verdict format:
@@ -185,45 +213,63 @@ After the 2nd opinion returns:
 - **2nd-opinion confidence ≥7** + verdict A → land as-is, dispatch next.
 - **2nd-opinion confidence ≥7** + verdict B → make the requested changes
   yourself (small) or re-dispatch the 1st agent with the change list.
-- **2nd-opinion confidence ≤6** → notify the user in chat. Genuine
+- **2nd-opinion confidence ≤6** → ask the user (Step 6). Genuine
   breakdown: two agents disagree or are jointly uncertain.
 
-## Step 6 — Notify the user (breakdown trigger)
+## Step 6 — Ask the user (breakdown trigger)
 
-Notify the user when:
+Ask the user when:
 
 - Both 1st and 2nd-opinion agents return ≤6 confidence on the SAME commit, OR
 - The same commit has stalled twice (two `failed` notifications in a row), OR
 - The orchestrator hits a design decision genuinely outside the plan (per
   `feedback_no_quick_fix` — root-cause and propose, don't patch tactically).
 
-In the chat, also lay out: the issue, what you investigated, candidate
-solutions you considered, and your personal opinion. The user wakes,
-reviews, decides.
+How:
+
+1. In the chat, lay out the issue, what you investigated, the candidate
+   solutions you considered, and your own recommendation.
+2. Send one `PushNotification` (under 200 characters, leading with the
+   decision needed, e.g. "dispatch-loop paused: Phase 4 needs a call on X").
+3. Ask with `AskUserQuestion`: the decision as one question, 2–4 options,
+   your recommendation first. With Remote Control connected, the question
+   reaches their phone and stays open for their answer, so they can decide
+   from wherever they are.
+4. Act on the answer and carry on. Don't start the next commit while the
+   question is open.
+
+Never use SMS or phone calls; the old SMS route is retired.
 
 ## Step 7 — End-of-phase
 
 When all commits in the plan are landed (and reviewed at ≥8 confidence):
 
-1. Retire this run's heartbeat through `automation_update`, if one was created.
+1. `CronDelete` the heartbeat (use `CronList` to find its ID).
 2. Run a final `git log --oneline <base-SHA>..HEAD` to summarize.
-3. Report the phase, landed commits, branch, base SHA, and remaining user-owned
-   decisions in chat. Follow repository decision/reporting conventions.
-4. End the turn.
+3. **Show the goal's checks passing** if a `/goal` is active: run and show
+   `grep -c '^- \[ \]' <plan>` (0), `git log --oneline <BASE_SHA>..HEAD`, and
+   `git status --short` (empty). The goal's evaluator only sees the
+   conversation, so this is what lets it clear.
+4. **`PushNotification`** with: phase name, commits landed, branch, base SHA.
+   Keep under 200 chars. Any surfaced debt goes in the chat message, not the
+   notification.
+5. End the turn.
 
 ## Heartbeat (cron)
 
-When the user requested recurring/unattended follow-up, use Codex's
-`automation_update` tool with `kind: "heartbeat"` attached to this chat.
-Use the user-requested cadence, or every 30 minutes when invoking this
-workflow explicitly without a cadence. Inspect existing automations to
-avoid duplicates, save the returned ID, and retire it at completion.
-Use the tool's current schema. Do not create a shell cron or a new chat.
+Arm via `CronCreate` with:
 
-The heartbeat is a recovery mechanism. Progress within the active turn is
-driven by subagent messages and waits. The saved prompt must stay quiet
-while state is unchanged or non-actionable, and notify only on a meaningful
-change, completion, failure, or required user action.
+- **Schedule**: every 30 minutes, OFF the herd minute. Pick from
+  `[7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]`. Use two values
+  30 minutes apart (e.g. `13,43 * * * *` or `17,47 * * * *`).
+- **`recurring`: true**. Auto-expires after 7 days; you'll cancel sooner via
+  Step 7.
+- **`prompt`**: see template below.
+
+The cron only fires while the REPL is idle, so it never interrupts an
+in-flight tool call. In practice it's a safety net — primary chain progress
+is driven by agent completion notifications. The cron catches you only when
+something silently broke.
 
 ### Heartbeat prompt template
 
@@ -234,19 +280,22 @@ Dispatch-loop heartbeat. Autonomous mode — user is AFK. Do this:
    /dispatch-loop skill (stall recovery): discern source, commit if
    in-scope, leave alone if out-of-scope. NEVER revert.
 2. Run `git log --oneline <BASE_SHA>..HEAD` to see what's landed.
-3. Read the existing plan status. Identify any task marked `in_progress`.
+3. Run TaskList. Identify any task with status `in_progress`.
 4. If any task is `in_progress` AND the dispatched agent is still running:
-   do nothing in this heartbeat. The active root waits for the agent.
+   do nothing, end turn. The notification mechanism will resume you when
+   the agent completes.
 5. If all phase commits are `completed`: run /dispatch-loop's Step 7
-   (end-of-phase teardown — retire this heartbeat via automation_update and report completion).
+   (end-of-phase teardown — CronDelete this job, show the goal's checks,
+   PushNotification with summary).
 6. If there's a `pending` task with no `blockedBy` dependencies: dispatch
    the next commit's agent per the dispatch preamble. Mark the task
-   `in_progress` first. Spawn the subagent and wait for its result in the active turn.
+   `in_progress` first. Run agent in background. End turn.
 
 Confidence flow per /dispatch-loop:
 - ≥8: dispatch next.
 - 6-7: spawn 2nd-opinion agent in foreground; route per their verdict.
-- ≤5: notify the user in chat; lay out the issue + investigation + options in the chat.
+- ≤5: lay out the issue + investigation + options in the chat, then
+  PushNotification and AskUserQuestion (Step 6). Never SMS.
 
 Forbidden: cargo test, cargo clippy as standalone steps (pre-commit hook
 handles), --no-verify, --amend, find/glob disk-wide, filing GH issues for
@@ -265,12 +314,12 @@ ULTRATHINK throughout this task. <COMMIT_LABEL> of the dispatch-loop run
 on <PROJECT_PATH>.
 
 Read first, in this order:
-1. <PROJECT_PATH>/AGENTS.md (or CLAUDE.md / README — whatever the project
+1. <PROJECT_PATH>/CLAUDE.md (or AGENTS.md / README — whatever the project
    uses for agent-readable conventions). Its rules win over anything below.
 2. Rust projects only: ~/.claude/guides/OPAQUE.md and
    ~/.claude/guides/RUST_STYLE.md (full). Other languages: skip these.
 3. The plan document for this dispatch-loop run.
-4. The project's memory index, if the harness keeps one
+4. <PROJECT_PATH>/.claude/projects/.../memory/MEMORY.md if present
    (skim feedback files referenced in the plan).
 
 Scope: <SCOPE>
@@ -303,7 +352,7 @@ Forbidden:
 - Type aliases as transition shims (no backwards compat by default)
 - Filing GH issues for surfaced debt (default off — flag in commit body)
 - unimplemented!() / todo!() placeholders
-- "Codex" or "Co-Authored-By" lines in commit messages (commit hook
+- "Claude" or "Co-Authored-By" lines in commit messages (commit hook
   rejects them in some projects)
 - --no-verify, --amend (recommit on hook failure, don't bypass)
 
@@ -395,14 +444,14 @@ If TaskList is empty / inconclusive: ASK the user "where did we leave off?"
 
 ### 1. Every agent reads the full /iced skill
 
-Not just `~/.claude/guides/ICED.md` (the mental model) — the full `~/.agents/skills/iced/SKILL.md` covering TEA composition, `Action<I, M>` + `.map()`, view extraction levels, iced API conventions, and pitfalls.
+Not just `~/.claude/guides/ICED.md` (the mental model) — the full `~/.claude/skills/iced/SKILL.md` covering TEA composition, `Action<I, M>` + `.map()`, view extraction levels, iced API conventions, and pitfalls.
 
 ```
 Read first, in this order:
 1. ~/.claude/guides/OPAQUE.md (full).
 2. ~/.claude/guides/RUST_STYLE.md (full).
-3. /Users/andy/.agents/skills/iced/SKILL.md (full — TEA composition, ...)
-4. <PROJECT_PATH>/AGENTS.md.
+3. /Users/andy/.claude/skills/iced/SKILL.md (full — TEA composition, ...)
+4. /Users/andy/projects/inboard/CLAUDE.md.
 ```
 
 ### 2. Carry forward established patterns from prior phases

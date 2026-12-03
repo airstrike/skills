@@ -8,6 +8,8 @@ effort: max
 
 # MAP — Massive Action Plan
 
+> **Where map files live:** `.agents/map/`. In a project, `.agents/` is the real folder, and `.claude/` and `.codex/` are always symlinks to it (`ln -s .agents .claude`, `ln -s .agents .codex`). If either is missing, create the link. If either is a real folder, tell the user and offer to move its contents into `.agents/` and replace it with the link; never do that silently.
+
 You are executing a rigorous, multi-round plan-critique workflow for a complex
 feature. The goal is a battle-tested implementation plan with per-phase docs
 ready for execution by subagents.
@@ -66,10 +68,10 @@ Derive a short, kebab-case slug from the feature description (e.g., "hidden
 classes and inline caches" → `hidden-classes`, "refactor the document model" →
 `document-model-refactor`). Keep it to 2-4 words. If unsure, ask the user.
 
-All artifacts for this MAP live in `.claude/map/{slug}/`:
+All artifacts for this MAP live in `.agents/map/{slug}/`:
 
 ```
-.claude/map/{slug}/
+.agents/map/{slug}/
   MAP_PLAN.md
   MAP_PHASE_1.md
   MAP_PHASE_2.md
@@ -79,7 +81,7 @@ All artifacts for this MAP live in `.claude/map/{slug}/`:
 ```
 
 Create this directory before writing any files. Throughout this workflow,
-`{map_dir}` refers to `.claude/map/{slug}/`.
+`{map_dir}` refers to `.agents/map/{slug}/`.
 
 ### Step 0 — Interview
 
@@ -117,6 +119,15 @@ Report your findings before proceeding.
 
 Write a plan document to `{map_dir}/MAP_PLAN.md` covering:
 
+- **Goal** — one paragraph on what we're building, then a `**/goal**:`
+  line: the whole run's stop condition, for the user to paste as `/goal`
+  before execution (only a person can set a goal: no skill, command,
+  tool or hook can). Its evaluator
+  is a small model that sees only the conversation and cannot read files, so
+  write the condition as checks the orchestrator will run and print, e.g.:
+  "Every `- [ ] Phase N` box in `<plan path>` is ticked (the orchestrator has
+  shown `grep -c '^- \[ \]' <plan path>` printing 0), each phase's commit is
+  in `git log`, and `git status --short` printed nothing."
 - **Current state** — what exists today, what's wrong with it
 - **Target state** — what we're building, key design decisions
 - **Constraints** — non-negotiable rules (style guide, OPAQUE / domain
@@ -138,7 +149,7 @@ Write a plan document to `{map_dir}/MAP_PLAN.md` covering:
   - `[ ] Confirm any "X already exists at line Y" claims still hold`
 - **Appendix A — Standard agent dispatch preamble** — the verbatim prompt
   body the orchestrator pastes when spawning a phase agent. Includes:
-  - Reading order (style guide, OPAQUE, MAP_PLAN, MAP_PHASE_N, CLAUDE.md, MEMORY.md)
+  - Reading order (style guide, OPAQUE, MAP_PLAN, MAP_PHASE_N, AGENTS.md or CLAUDE.md, MEMORY.md)
   - Verification commands the agent IS allowed to run
   - Verification commands the agent must NOT run (with rationale citing feedback memories)
   - Self-review checklist (composite names, wildcard arms, unwrap, stale comments, etc.)
@@ -258,11 +269,11 @@ Now that you have a battle-tested plan, set up the project for `/goon` and
 - **project_board**: `gh project list` to find relevant project boards
 - **default_branch**: check `git remote show origin` or `.git/HEAD`
 - **workspace members**: read `Cargo.toml` for `[workspace] members`
-- **checklist commands**: look in CLAUDE.md, Makefile/justfile, Cargo.toml, CI
+- **checklist commands**: look in AGENTS.md or CLAUDE.md, Makefile/justfile, Cargo.toml, CI
   workflows. Categorize into `quick` (< 30s), `verify` (full suite), `lint`
-- **key_files**: the files you explored in Step 1 that matter most — CLAUDE.md,
+- **key_files**: the files you explored in Step 1 that matter most — AGENTS.md or CLAUDE.md,
   style guides, workflow docs, core types, entry points (8-12 files)
-- **style/workflow docs**: check for `.claude/RUST_STYLE.md`, `.claude/WORKFLOW.md`,
+- **style/workflow docs**: check for `RUST_STYLE.md` and `WORKFLOW.md` in `.agents/` or `.claude/`,
   `rustfmt.toml`, clippy lints in `Cargo.toml`
 - Run the `quick` commands to verify they work; fix if they don't
 
@@ -291,7 +302,7 @@ default_branch: {main or master}
 
 # Handoff file location and naming
 handoff:
-  dir: .claude/map/{slug}
+  dir: .agents/map/{slug}
   prefix: SESSION_HANDOFF
 
 # Workspace structure (from Cargo.toml [workspace] members)
@@ -326,11 +337,11 @@ checklist:
     # - cargo fmt --all -- --check                   # if rustfmt is enforced (check rustfmt.toml)
 
 # Key files to internalize at session start (in priority order)
-# Include: CLAUDE.md, style guides, workflow docs, core types, entry points
+# Include: AGENTS.md or CLAUDE.md, style guides, workflow docs, core types, entry points
 key_files:
-  - CLAUDE.md
-  # - .claude/RUST_STYLE.md                          # if it exists
-  # - .claude/WORKFLOW.md                            # if it exists
+  - AGENTS.md                                      # or AGENTS.md or CLAUDE.md
+  # - .agents/RUST_STYLE.md                          # or .claude/, if it exists
+  # - .agents/WORKFLOW.md                            # or .claude/, if it exists
   # - src/lib.rs                                     # library root / public API
   # - src/{core_module}.rs                           # core types and logic
   # - {crate}/src/lib.rs                             # other workspace crate entry points
@@ -350,7 +361,7 @@ key_files:
 #     baseline: "{current timing}"
 #     target: "{goal timing}"
 
-# Style notes (supplement to CLAUDE.md / RUST_STYLE.md)
+# Style notes (supplement to AGENTS.md or CLAUDE.md / RUST_STYLE.md)
 # Only include rules NOT already covered in those docs.
 style:
   - "No AI attribution in commits or public content"
@@ -464,12 +475,15 @@ When complete, you should have:
 - `{map_dir}/SESSION_HANDOFF.md` — initial handoff document
 - A summary message to the user listing all docs and key design decisions,
   and telling them they can now use `/goon` to start sessions and `/handoff`
-  to end them
+  to end them, or run the phases unattended with
+  `/dispatch-loop {map_dir}/MAP_PLAN.md`. Give them the plan's goal line to
+  paste first, ready to copy: `/goal {the **/goal** condition}` (Claude
+  Code only; skip it in Codex).
 
 ## Rules
 
 - Each phase must compile independently (`cargo clippy --all-targets` or equivalent)
-- Follow the project's existing style guide and conventions (check CLAUDE.md, RUST_STYLE.md, etc.)
+- Follow the project's existing style guide and conventions (check AGENTS.md or CLAUDE.md, RUST_STYLE.md, etc.)
 - Prefer editing existing files over creating new ones
 - No premature abstractions — build what the plan requires, nothing more
 - Write code snippets showing the actual types and signatures, not pseudocode

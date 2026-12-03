@@ -7,6 +7,8 @@ argument-hint: "[notes]"
 
 # Session Handoff
 
+> **Where map files live:** `.agents/map/`. In a project, `.agents/` is the real folder, and `.claude/` and `.codex/` are always symlinks to it (`ln -s .agents .claude`, `ln -s .agents .codex`). If either is missing, create the link. If either is a real folder, tell the user and offer to move its contents into `.agents/` and replace it with the link; never do that silently.
+
 You are wrapping up a work session. Your job is to run the verification
 checklist, sync project state, and write a handoff document so the next session
 can cold-start with full context.
@@ -22,6 +24,8 @@ what you're changing:
 
 > "No MAP phases here — I'll structure 'what to build next' around the open
 > GitHub issues instead."
+
+A repo with no map that keeps dated handoffs (such as `.agents/HANDOFF-YYYY-MM-DD.md`) keeps that convention: write the next dated file there, in the shape of the latest one.
 
 The goal is a handoff that's actually useful for cold-starting the next session,
 not one that rigidly matches a template.
@@ -46,23 +50,23 @@ Part of the /map → /goon → /handoff workflow:
   /goon      Resume a session from the latest handoff
   /handoff   Wrap up a session (you are here)
 
-Requires .claude/map/*/goon.yaml — run /map first to bootstrap.
+Requires .agents/map/*/goon.yaml — run /map first to bootstrap.
 Can also bootstrap from scratch if no map exists yet.
 ```
 
 ## 1. Load project config
 
-Glob for `.claude/map/*/goon.yaml` to find all map configurations.
+Glob for `.agents/map/*/goon.yaml` to find all map configurations.
 
 - **No results**: Ask the user:
-  > "No map found in `.claude/map/`. I can either:
+  > "No map found in `.agents/map/`. I can either:
   > 1. Run a quick project scan and generate one now (lighter than /map)
   > 2. You run `/map` first for the full planning workflow
   >
   > Which do you prefer?"
   If they choose option 1, ask for a short slug for the feature (e.g.,
-  `initial-setup`), create `.claude/map/{slug}/`, do a lightweight scan (read
-  Cargo.toml, CLAUDE.md, check git remote, find test/lint commands), and
+  `initial-setup`), create `.agents/map/{slug}/`, do a lightweight scan (read
+  Cargo.toml, AGENTS.md or CLAUDE.md, check git remote, find test/lint commands), and
   generate a minimal `goon.yaml` there. Then continue.
 - **One result**: Load it. Set `{map_dir}` to the directory containing it.
 - **Multiple results**: If `$ARGUMENTS` matches a subfolder name (exact or
@@ -86,7 +90,7 @@ Use the template from the handoff structure section below.
 
 ## 3. Summarize what was done
 
-You (or your subagents) did the work this session — you already know what
+You (or your agents) did the work this session — you already know what
 happened. Summarize it from your own context. Use `git log` and `git diff
 --stat` to supplement and verify, not to discover.
 
@@ -200,7 +204,7 @@ If new workflow lessons were learned this session, ask the user:
 
 ## 11. Clean up and push
 
-The `.claude/map/` directory is gitignored — handoff files, goon.yaml, MAP docs
+The `.agents/map/` directory is gitignored — handoff files, goon.yaml, MAP docs
 all live outside version control. Do NOT try to commit them.
 
 What you DO need to ensure before wrapping up:
@@ -215,3 +219,7 @@ What you DO need to ensure before wrapping up:
 
 Tell the user: "Handoff ready. Branch is clean and pushed. Start your next
 session with `/goon`."
+
+## Claude Code and Codex
+
+This skill runs in both harnesses. `~/.agents/skills/workplan/references/harness.md` maps the mechanisms it names (background commands, agents, messages, resumes) onto each.
