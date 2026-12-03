@@ -1,3 +1,6 @@
+> This mental model is now part one of the `/iced` skill (`skills/iced/SKILL.md`, section 0).
+> This guide stays for installs that only take the guides.
+
 # iced mental model
 
 ## iced is not immediate mode

@@ -444,7 +444,7 @@ If TaskList is empty / inconclusive: ASK the user "where did we leave off?"
 
 ### 1. Every agent reads the full /iced skill
 
-Not just `~/.claude/guides/ICED.md` (the mental model) — the full `~/.claude/skills/iced/SKILL.md` covering TEA composition, `Action<I, M>` + `.map()`, view extraction levels, iced API conventions, and pitfalls.
+The full `~/.claude/skills/iced/SKILL.md`, which opens with the mental model (formerly the `ICED.md` guide) and covers TEA composition, `Action<I, M>` + `.map()`, view extraction levels, iced API conventions, and pitfalls.
 
 ```
 Read first, in this order:
