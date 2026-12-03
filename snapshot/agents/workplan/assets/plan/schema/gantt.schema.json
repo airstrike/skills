@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gantt.schema.json",
+  "title": "The chart",
+  "description": "Groups of rows. A row's bar length is relative complexity, never time, on one axis shared by every group. plan.mjs writes the site data (project.json's paths.site) from it, when one is set.",
+  "type": "object",
+  "required": ["updated", "version", "groups"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "updated": { "$ref": "defs.schema.json#/$defs/date" },
+    "version": { "$ref": "defs.schema.json#/$defs/version" },
+    "figure": { "$ref": "#/$defs/figure" },
+    "groups": { "type": "array", "items": { "$ref": "#/$defs/group" } }
+  },
+  "$defs": {
+    "figure": {
+      "type": "object",
+      "description": "One progress figure for the chart's header, such as how many examples run: value of total, under a label.",
+      "required": ["label", "value", "total", "note"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "value": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 1 },
+        "note": { "type": "string" }
+      }
+    },
+    "group": {
+      "type": "object",
+      "required": ["id", "title", "subtitle", "open", "rows"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "defs.schema.json#/$defs/id" },
+        "title": { "$ref": "defs.schema.json#/$defs/text" },
+        "subtitle": { "type": "string" },
+        "open": { "type": "boolean", "description": "Whether the group starts unfolded. The axis fits the open groups." },
+        "rows": { "type": "array", "items": { "$ref": "#/$defs/row" } }
+      }
+    },
+    "row": {
+      "type": "object",
+      "required": ["id", "name", "start", "size", "state", "note", "issues"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "defs.schema.json#/$defs/id" },
+        "name": { "$ref": "defs.schema.json#/$defs/text" },
+        "start": { "type": "number", "minimum": 0 },
+        "size": { "type": "number", "minimum": 0.5 },
+        "state": { "$ref": "defs.schema.json#/$defs/state" },
+        "note": { "type": "string" },
+        "milestone": { "$ref": "defs.schema.json#/$defs/milestone", "description": "The milestone the row shipped in, or the one it aims at. The chart shows it in its first column." },
+        "issues": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "defs.schema.json#/$defs/issue" },
+          "description": "The issues of the row's work. Empty for history with no item."
+        }
+      }
+    }
+  }
+}

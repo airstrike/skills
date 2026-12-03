@@ -1,0 +1,22 @@
+/* Go/no-go memo: two Letter pages, no title page. Header and footer come from --header (build-memo.mjs). */
+@page { size: Letter; margin: 0.7in 0.8in 0.65in 0.8in;
+  @bottom-right { content: counter(page) " / " counter(pages); font: 400 7.5pt "Instrument Sans", sans-serif; color: #6b5d50; }
+}
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: "Source Serif 4", Georgia, serif; font-size: 9.8pt; line-height: 1.38; color: #1d1a17; margin: 0; background: #fff; }
+.runhead { font: 500 7.5pt "Instrument Sans", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #8a7a6a; margin: 0 0 .1in; }
+h1 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 21pt; margin: 0 0 .06in; line-height: 1.1; }
+/* the verdict: the first blockquote is the decision box */
+blockquote { margin: .04in 0 .12in; padding: .08in .14in; border-left: 3px solid #b7876a; background: #f6f0ea; font-size: 10.3pt; }
+blockquote p { margin: 0 0 .04in; } blockquote p:last-child { margin: 0; }
+h2 { font-family: "Instrument Sans", sans-serif; font-weight: 600; font-size: 9pt; letter-spacing: .08em; text-transform: uppercase; color: #6b4f3c; margin: .14in 0 .04in; border-bottom: 1px solid #d9c9bb; padding-bottom: 2pt; break-after: avoid; }
+p { margin: 0 0 .06in; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 .07in; padding-left: .2in; } li { margin: 0 0 .025in; }
+strong { font-weight: 650; }
+table { width: 100%; border-collapse: collapse; margin: .03in 0 .1in; font-family: "Instrument Sans", "Inter", sans-serif; font-size: 7.9pt; line-height: 1.28; break-inside: avoid; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; color: #3a2e25; border-bottom: 1.1px solid #8a6a55; padding: 2.5pt 4.5pt; vertical-align: bottom; background: #f6f0ea; }
+td { border-bottom: .5px solid #e2d6cb; padding: 2.3pt 4.5pt; vertical-align: top; }
+figure { margin: .04in 0 .1in; break-inside: avoid; } figure img { max-width: 100%; max-height: 2.6in; }
+figcaption { font: 7.5pt "Instrument Sans", sans-serif; color: #6b5d50; margin-top: 3pt; }
+.foot { font: 7.3pt "Instrument Sans", sans-serif; color: #6b5d50; }
+h2 + p, h2 + ul, h2 + table { break-before: avoid; }

@@ -1,0 +1,57 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>DECK TITLE</title>
+<style>
+@font-face { font-family: Akk; src: url("file:///Users/andy/Library/Fonts/Akkurat.ttf"); }
+@font-face { font-family: Akk; font-weight: 700; src: url("file:///Users/andy/Library/Fonts/Akkurat-Bold.ttf"); }
+/* research-pages text page. Fonts: swap the @font-face files for the house font. 
+   the chart pages are 8 x 4.8 in scaled x1.375 to 11 x 6.6 in; every position below is the charts' own, x1.375 */
+@page { size: 11in 6.6in; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Akk, Arial, sans-serif; color: #111; font-size: 9.9pt; line-height: 1.4; }
+.pg { width: 11in; height: 6.6in; position: relative; page-break-after: always; overflow: hidden; }
+h1 { position: absolute; left: 0.62in; top: 0.33in; margin: 0; font-size: 16.5pt; font-weight: 700; line-height: 1.15; }
+.sub { position: absolute; left: 0.62in; top: 0.755in; margin: 0; color: #555; font-size: 9.9pt; line-height: 1.2; }
+.rule { position: absolute; left: 0.62in; right: 0.62in; top: 1.09in; border-top: 1.1pt solid #111; }
+.body { position: absolute; left: 0.62in; right: 0.62in; top: 1.45in; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5in; }
+.foot { position: absolute; left: 0.62in; right: 1.4in; top: 5.75in; color: #555; font-size: 8.25pt; line-height: 1.25; }
+.date { position: absolute; right: 0.62in; bottom: 0.165in; color: #555; font-size: 8.25pt; }
+h2 { font-size: 9.9pt; font-weight: 700; margin: 0 0 6pt; }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 0 0 16pt; }
+th { text-align: left; font-weight: 700; border-bottom: 0.8pt solid #111; padding: 0 6pt 3pt 0; vertical-align: bottom; }
+td { border-bottom: 0.5pt solid #d6d6d6; padding: 3.5pt 6pt 3.5pt 0; vertical-align: top; }
+.n { text-align: right; } th.n { text-align: right; }
+.no { font-weight: 700; } .mute { color: #777; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25in; margin: 0 0 22pt; }
+.big { font-size: 26pt; font-weight: 700; line-height: 1; } .lab { color: #555; font-size: 8.6pt; margin-top: 4pt; line-height: 1.25; }
+ul { margin: 0; padding-left: 12pt; } li { margin: 0 0 5pt; }
+</style></head><body>
+
+
+<!-- One .pg per text page. Title = a title (2-6 words). Subtitle = the takeaway, one sentence, one line.
+     Body = the evidence only (big numbers, a table or two, at most two short bullets). Foot = method, definitions, sources. -->
+<div class="pg">
+  <h1>Page title</h1>
+  <p class="sub">The one-sentence takeaway the reader should leave with.</p>
+  <div class="rule"></div>
+  <div class="body">
+    <div>
+      <div class="kpis">
+        <div><div class="big">17.8</div><div class="lab">what the number is,<br>with its comparison</div></div>
+        <div><div class="big">7.9%</div><div class="lab">second figure</div></div>
+        <div><div class="big">$620</div><div class="lab">third figure</div></div>
+      </div>
+      <ul><li>At most two short bullets.</li></ul>
+    </div>
+    <div>
+      <h2>Table heading</h2>
+      <table>
+        <tr><th>Row</th><th class="n">Value</th><th class="n">Comparison</th></tr>
+        <tr><td>Item</td><td class="n">1.0</td><td class="n">2.0</td></tr>
+        <tr><td>Today</td><td class="n"><b>3.0</b></td><td class="n">4.0</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot">Definitions. Method, sample, fit statistics. Caveats and filled data. Sources: ...</div>
+  <div class="date">YYYY-MM-DD</div>
+</div>
+</body></html>

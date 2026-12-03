@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "project.schema.json",
+  "title": "The plan's repository, Project, labels, categories and settings",
+  "description": "Everything repo-specific about the work plan. Labels, categories, keywords and settings are written by hand. `node plan/plan.mjs setup` creates what they name on GitHub and writes the ids.",
+  "type": "object",
+  "required": ["repo", "project", "labels", "categories", "keywords"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "repo": { "type": "string", "pattern": "^[\\w.-]+/[\\w.-]+$", "description": "owner/name on GitHub." },
+    "repoId": { "type": "string" },
+    "project": {
+      "description": "The GitHub Project (v2) that holds every issue, or null for none.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["owner", "title"],
+          "additionalProperties": false,
+          "properties": {
+            "owner": { "type": "string" },
+            "ownerType": { "enum": ["user", "organization"], "description": "Whether the owner is a user (the default) or an organization." },
+            "title": { "type": "string" },
+            "description": { "type": "string" },
+            "number": { "type": "integer", "description": "An existing Project's number. setup adopts it instead of creating one." },
+            "id": { "type": "string" },
+            "url": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "color", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "color": { "type": "string", "pattern": "^[0-9a-f]{6}$" },
+          "description": { "type": "string", "maxLength": 100 },
+          "id": { "type": "string" }
+        }
+      }
+    },
+    "categories": {
+      "type": "object",
+      "description": "Each category (the TODO file's heading, when the repo keeps one) and the label its items get.",
+      "additionalProperties": { "type": "string" }
+    },
+    "keywords": {
+      "type": "array",
+      "description": "Labels an item also gets when its text matches the pattern (case-insensitive).",
+      "items": {
+        "type": "object",
+        "required": ["label", "pattern"],
+        "additionalProperties": false,
+        "properties": { "label": { "type": "string" }, "pattern": { "type": "string" } }
+      }
+    },
+    "milestones": {
+      "enum": ["minor", "major", "none"],
+      "description": "The GitHub milestone a shipped issue goes in: its minor series (0.3 for 0.3.12, the default), its major (1 for 1.4.2), or none."
+    },
+    "version": {
+      "type": "object",
+      "description": "Where the project's version lives and how a release bumps it. With no source, the changelog's latest release is the version.",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "oneOf": [{ "type": "null" }, { "type": "string" }],
+          "description": "A file relative to the repo root: a TOML manifest (its [package] or [workspace.package] version), a package.json, or a plain file holding x.y.z."
+        },
+        "bump": {
+          "oneOf": [{ "type": "null" }, { "type": "string" }],
+          "description": "The shell command a release runs from the repo root. {version} is the new version and {previous} the old one, such as `node plan/bump-cargo.mjs {version}`."
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "description": "Where the plan's files live. Relative paths start at the repo root, except todo, which starts at the main checkout so worktrees share it.",
+      "additionalProperties": false,
+      "properties": {
+        "todo": { "oneOf": [{ "type": "null" }, { "type": "string" }], "description": "The local TODO file (default .Codex/TODO.md), or null to keep none." },
+        "changelog": { "type": "string", "description": "The generated changelog (default CHANGELOG.md)." },
+        "site": { "oneOf": [{ "type": "null" }, { "type": "string" }], "description": "A generated JSON of the chart, changelog and items for a site to draw, or null (the default)." },
+        "changes": { "type": "string", "description": "The directory for change files, which git ignores (default target/plan/changes)." }
+      }
+    },
+    "decisions": {
+      "description": "The decision log and its code, checked by `check` and `decisions`, or null for none. Paths start at the main checkout.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["log"],
+          "additionalProperties": false,
+          "properties": {
+            "log": { "type": "string", "description": "The append-only log of D entries, such as .Codex/DECISIONS.md." },
+            "code": { "oneOf": [{ "type": "null" }, { "type": "string" }], "description": "The one-row-per-entry code, such as .Codex/DECISION_CODE.md." },
+            "publish": { "oneOf": [{ "type": "null" }, { "type": "string" }], "description": "A shell command `decisions --publish` runs once the checks pass, such as an upload to a private page." }
+          }
+        }
+      ]
+    },
+    "chart": { "type": "boolean", "description": "Whether the plan keeps a chart of groups and rows (default true)." },
+    "forbidden": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Patterns (case-insensitive) that issue text may never hold, such as a project's old name."
+    },
+    "fields": {
+      "type": "object",
+      "description": "The Project's fields, by role. setup writes them.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "options": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

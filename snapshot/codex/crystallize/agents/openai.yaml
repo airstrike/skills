@@ -1,0 +1,4 @@
+interface:
+  display_name: "Crystallize"
+  short_description: "Clean generated pixel art into uniform sprites"
+  default_prompt: "Use $crystallize to clean these pixel-art images with one shared palette and review every tile."
