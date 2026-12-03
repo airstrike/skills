@@ -36,9 +36,3 @@ curl -sL https://airstrike.fyi/install.sh | sh -s all
 
 The first commit here is exactly what the site served. The commits after it
 show every change since.
-
-## Open
-
-- `crystallize` has two rewrites, made a minute apart: `SKILL.md` (Claude's
-  copy, 83 lines) and `SKILL.codex.md` (Codex's, 259 lines). Pick one and
-  delete the other.
