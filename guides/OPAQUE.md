@@ -2,7 +2,7 @@
 
 A guide to encoding invariants in types instead of in convention. An *opaque type* hides its internals behind a constructor that enforces an invariant: no instance of the type exists without passing that check.
 
-**Transform, don't create.** Every type worth having is born from a transformation: raw input to validated value, loose parts to a bundle of proofs, request to ready-to-execute entity. When you catch yourself assembling a struct from loose parts, stop and name the transformation that produced the value.
+**Transform, don't create.** Every type worth having is minted from a transformation: raw input to validated value, loose parts to a bundle of proofs, request to ready-to-execute entity. When you catch yourself assembling a struct from loose parts, stop and name the transformation that produced the value.
 
 This guide has three parts:
 
@@ -36,7 +36,7 @@ No `into_inner() -> String`. No `impl Deref<Target = String>` on a newtype whose
 `Result<T, String>` makes the caller pattern-match on bytes. Use `#[derive(thiserror::Error)]` enums, or types that carry what the handler needs (request id, responder, the rejected value).
 
 **N4. Functions with 4+ scalar parameters or >2 underscores in the name are smells.**
-Four `String`s in a signature say "bundle me into a validated type." `insert_object_for_undo_with_history_recording(edit, doc, history, ctx, ...)` says "some of these should have been one type; there's a transformation hiding in the name."
+Four `String`s in a signature say "bundle me into a validated type." `insert_object_for_undo_with_history_recording(edit, doc, history, ctx, ...)` says "some of these should have been one type; there's a transformation hiding in the name." A `bool` parameter whose meaning the call site doesn't show is the same smell at its smallest: make it an enum.
 
 **N5. A type with no fields is not a type — it's a namespace.**
 `struct Foo; impl Foo { pub fn parse(x) -> Y }` is `fn parse_foo(x) -> Y` with extra syntax. If the type has no invariants to hold, move its methods onto the type that does.
@@ -58,6 +58,8 @@ do_thing(&name);
 ```
 
 Violates **N1**. After the check, `name` is still `&str`. Anyone in another call site skips the check and nothing complains.
+
+The same smell inside one expression is `if x.is_some() { use(x.unwrap()) }`. Match instead (`if let Some(v) = x`), so the pattern is the proof.
 
 → `smart-constructor-newtype`.
 
@@ -181,7 +183,7 @@ impl Email {
 }
 ```
 
-One field, one validating constructor, read-only accessor. `TryFrom<String>` is a common equivalent:
+One field, one validating constructor, read-only accessor. The constructor is `new`, not `try_new`, because the checked constructor is the only one. `TryFrom<String>` is a common equivalent:
 
 ```rust
 impl TryFrom<String> for Email {
@@ -232,8 +234,8 @@ Read aloud: *"An HttpRequest and a Responder can be transformed into a Signup (o
 
 Three properties make this work:
 
-- **Constructor arguments are the inputs the type is born from.** Signup needs `HttpRequest` + `Responder`; that's what its constructor takes.
-- **The type carries forward what it needs to finish.** Signup holds the `Responder` it was born with, so `submit()` doesn't need it as an argument.
+- **Constructor arguments are the inputs the type is minted from.** Signup needs `HttpRequest` + `Responder`; that's what its constructor takes.
+- **The type carries forward what it needs to finish.** Signup holds the `Responder` it was minted with, so `submit()` doesn't need it as an argument.
 - **`self` is consumed on execution.** Once `.submit()` runs, the Signup is gone. No double-submission.
 
 Satisfies **N1**, **N4**, and contributes to **N3** when the error branch (`Rejection`) is its own type.
@@ -322,7 +324,7 @@ warning: unused `Signup` that must be used
   = note: a Signup must be submit()'d or explicitly dropped
 ```
 
-Combined with `self`-consuming methods, the lifecycle becomes **born → consumed**. The compiler physically prevents middle-state bugs.
+Combined with `self`-consuming methods, the lifecycle becomes **minted → consumed**. The compiler physically prevents middle-state bugs.
 
 **When to use:** types whose caller must take a terminal action (submit, commit, close, emit).
 
