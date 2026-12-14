@@ -40,4 +40,4 @@ Write a short table or list with the frame, an answer to each question, the deci
 
 ## Claude Code and Codex
 
-This skill runs in both harnesses. `~/.agents/skills/workplan/references/harness.md` maps the mechanisms it names (background commands, agents, messages, resumes) onto each.
+This skill runs in both harnesses. Nothing in it depends on one: where it says to search memory, the transcript or CI history, use whatever that harness offers.

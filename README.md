@@ -28,7 +28,7 @@ Third-party skills (Cloudflare's, Anthropic's synced ones, Codex's
 ## Published
 
 [airstrike.fyi](https://airstrike.fyi) publishes `iced`, `map`, `minimap`,
-`handoff`, `goon` and `bro`, plus the five guides, through its installer:
+`handoff`, `goon`, `bro` and `ponder`, plus the five guides, through its installer:
 
 ```sh
 curl -sL https://airstrike.fyi/install.sh | sh -s all
